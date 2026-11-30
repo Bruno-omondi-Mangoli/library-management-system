@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import { calculateFine } from './fine-calculator.js';
 
 describe('calculateFine', () => {

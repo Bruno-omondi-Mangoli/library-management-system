@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
-import { BorrowRequestsController } from './borrow-requests.controller.js';
+import {
+  AdminBorrowRequestsController,
+  BorrowRequestsController,
+} from './borrow-requests.controller.js';
 import { BorrowRequestsService } from './borrow-requests.service.js';
 
 @Module({
-  controllers: [BorrowRequestsController],
+  controllers: [BorrowRequestsController, AdminBorrowRequestsController],
   providers: [BorrowRequestsService],
   exports: [BorrowRequestsService],
 })

@@ -8,7 +8,6 @@ import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { BorrowRequestsModule } from './borrow-requests/borrow-requests.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
-import { AdminModule } from './admin/admin.module.js';
 
 @Module({
   imports: [
@@ -19,7 +18,6 @@ import { AdminModule } from './admin/admin.module.js';
     UsersModule,
     BorrowRequestsModule,
     BookingsModule,
-    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],
