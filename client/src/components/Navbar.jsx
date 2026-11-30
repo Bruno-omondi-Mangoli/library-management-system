@@ -42,6 +42,12 @@ function Navbar() {
           Book a Space
         </NavLink>
 
+        {user?.role === 'LIBRARIAN' && (
+          <NavLink to="/admin" className={linkClasses}>
+            Admin
+          </NavLink>
+        )}
+
         <div className="ml-auto flex items-center gap-2">
           {user ? (
             <>

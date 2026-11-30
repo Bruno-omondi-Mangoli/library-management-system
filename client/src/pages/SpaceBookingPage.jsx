@@ -1,13 +1,7 @@
-import { useState } from 'react'
-
-// Hardcoded for now; the real list comes from the backend next week
-const SPACES = [
-  { id: '1', name: 'Room A', seats: 4 },
-  { id: '2', name: 'Room B', seats: 6 },
-  { id: '3', name: 'Quiet Study Pod', seats: 1 },
-  { id: '4', name: 'Group Studio', seats: 10 },
-  { id: '5', name: 'Computer Lab', seats: 20 },
-]
+import { useEffect, useState } from 'react'
+import axios from 'axios'
+import { useAuth } from '../context/AuthContext.jsx'
+import { getErrorMessage } from '../utils/getErrorMessage.js'
 
 const emptyForm = { spaceId: '', date: '', startTime: '', endTime: '' }
 
@@ -17,15 +11,25 @@ function todayString() {
 }
 
 function SpaceBookingPage() {
+  const { token } = useAuth()
+  const [spaces, setSpaces] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState(null)
   const [confirmation, setConfirmation] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    axios
+      .get(`${import.meta.env.VITE_API_URL}/spaces`)
+      .then((res) => setSpaces(res.data))
+      .catch((err) => setError(getErrorMessage(err)))
+  }, [])
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setConfirmation(null)
 
@@ -43,12 +47,21 @@ function SpaceBookingPage() {
     }
 
     setError(null)
-    const space = SPACES.find((s) => s.id === form.spaceId)
-    setConfirmation({ ...form, spaceName: space.name })
-    setForm(emptyForm)
-
-    // Next week this will POST the form to the bookings endpoint:
-    // axios.post(`${import.meta.env.VITE_API_URL}/bookings`, form, { headers: ... })
+    setSubmitting(true)
+    try {
+      const res = await axios.post(
+        `${import.meta.env.VITE_API_URL}/bookings`,
+        { ...form, spaceId: Number(form.spaceId) },
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      setConfirmation(res.data)
+      setForm(emptyForm)
+    } catch (err) {
+      // A 409 here means the slot was already taken
+      setError(getErrorMessage(err))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const inputClasses =
@@ -69,9 +82,8 @@ function SpaceBookingPage() {
 
       {confirmation && (
         <div role="status" className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">
-          Booking request captured for <strong>{confirmation.spaceName}</strong> on{' '}
-          {confirmation.date} from {confirmation.startTime} to {confirmation.endTime}.
-          It will be sent to the server once booking goes live.
+          Booked <strong>{confirmation.space.name}</strong> on {confirmation.date} from{' '}
+          {confirmation.startTime} to {confirmation.endTime}.
         </div>
       )}
 
@@ -88,9 +100,9 @@ function SpaceBookingPage() {
             className={inputClasses}
           >
             <option value="">Select a study space</option>
-            {SPACES.map((s) => (
+            {spaces.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} ({s.seats} {s.seats === 1 ? 'seat' : 'seats'})
+                {s.name} ({s.capacity} {s.capacity === 1 ? 'seat' : 'seats'})
               </option>
             ))}
           </select>
@@ -142,9 +154,10 @@ function SpaceBookingPage() {
 
         <button
           type="submit"
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
+          disabled={submitting}
+          className="w-full rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
         >
-          Request Booking
+          {submitting ? 'Booking...' : 'Request Booking'}
         </button>
       </form>
     </div>

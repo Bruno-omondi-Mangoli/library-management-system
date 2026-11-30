@@ -20,6 +20,8 @@ model User {
   role      Role     @default(PATRON)
   createdAt DateTime @default(now())
   reviews   Review[]
+  borrowRequests BorrowRequest[]
+  bookings       Booking[]
 }
 
 model Genre {
@@ -39,6 +41,7 @@ model Book {
   genreId         Int
   genre           Genre    @relation(fields: [genreId], references: [id])
   reviews         Review[]
+  borrowRequests BorrowRequest[]
 
   @@index([genreId])
 }
@@ -55,4 +58,58 @@ model Review {
 
   @@unique([bookId, userId])
   @@index([bookId])
+}
+
+enum BorrowStatus {
+  REQUESTED
+  APPROVED
+  BORROWED
+  RETURNED
+  OVERDUE
+  CANCELLED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model BorrowRequest {
+  id          Int          @id @default(autoincrement())
+  userId      Int
+  bookId      Int?
+  bookTitle   String
+  bookAuthor  String
+  status      BorrowStatus @default(REQUESTED)
+  requestDate DateTime     @default(now())
+  dueDate     DateTime?
+  returnDate  DateTime?
+  fineAmount  Float        @default(0)
+  user        User         @relation(fields: [userId], references: [id])
+  book        Book?        @relation(fields: [bookId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Space {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  capacity Int
+  bookings Booking[]
+}
+
+model Booking {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  spaceId   Int
+  date      String
+  startTime String
+  endTime   String
+  status    BookingStatus @default(CONFIRMED)
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id])
+  space     Space         @relation(fields: [spaceId], references: [id])
+
+  @@index([spaceId, date])
 }

@@ -88,12 +88,31 @@ async function main() {
     },
   });
 
-  const [genreCount, bookCount, userCount] = await Promise.all([
+    // 4. Study spaces
+  const spaces = [
+    { name: 'Room A', capacity: 4 },
+    { name: 'Room B', capacity: 6 },
+    { name: 'Quiet Study Pod', capacity: 1 },
+    { name: 'Group Studio', capacity: 10 },
+    { name: 'Computer Lab', capacity: 20 },
+  ];
+  for (const s of spaces) {
+    await prisma.space.upsert({
+      where: { name: s.name },
+      update: {},
+      create: s,
+    });
+  }
+
+  const [genreCount, bookCount, userCount, spaceCount] = await Promise.all([
     prisma.genre.count(),
     prisma.book.count(),
     prisma.user.count(),
+    prisma.space.count(),
   ]);
-  console.log(`Seeded ${genreCount} genres, ${bookCount} books and ${userCount} users.`);
+  console.log(
+    `Seeded ${genreCount} genres, ${bookCount} books, ${userCount} users and ${spaceCount} spaces.`,
+  );
 }
 
 main()
